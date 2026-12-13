@@ -1,17 +1,16 @@
-UNWANTED = (
-    "eu.playstationmail.net", "facebookmail.com", "de-news.adidas.com",
-    "edates.de", "payback.de", "news.dominos.de", "spond.com",
-    "ryanairemail.com", "ryanairemail.de", "emailboohooman.com",
-    "info.o2.de", "mail-reply.sparwelt.de",
-)
+import tomllib
+from pathlib import Path
 
-PROTECTED_WORDS = (
-    "rechnung", "invoice", "zahlung", "beleg", "receipt", "mahnung",
-    "bestellung", "your order", "versand", "sendung", "lieferung",
-    "vertrag", "kündigung", "buchung", "booking", "reservierung",
-    "check-in", "passwort", "password", "sicherheit", "security",
-    "bestätig", "confirm", "verification",
-)
+CONFIG = Path(__file__).parent.parent / "rules.toml"
+
+with CONFIG.open("rb") as file:
+    config = tomllib.load(file)
+
+UNWANTED = tuple(d.lower() for d in config["unwanted_senders"])
+PROTECTED_WORDS = tuple(w.casefold() for w in config["protected_words"])
+
+if not PROTECTED_WORDS:
+    raise RuntimeError("rules.toml: protected_words ist leer.")
 
 
 def is_unwanted(address: str) -> bool:
