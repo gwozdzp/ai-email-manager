@@ -40,3 +40,29 @@ def load_mails() -> list[tuple[str, str]]:
     rows = con.execute("SELECT address, subject FROM mails").fetchall()
     con.close()
     return rows
+
+ANALYSIS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS analysis (
+    uid INTEGER PRIMARY KEY, category TEXT,
+    reason TEXT, decision TEXT
+)
+"""
+
+
+def open_mails() -> list[tuple]:
+    con = sqlite3.connect(DB_PATH)
+    con.execute(ANALYSIS_SCHEMA)
+    rows = con.execute("""
+        SELECT m.uid, m.sender, m.address, m.subject
+        FROM mails m LEFT JOIN analysis a ON a.uid = m.uid
+        WHERE a.uid IS NULL ORDER BY m.uid""").fetchall()
+    con.close()
+    return rows
+
+
+def save_analysis(uid, category, reason, decision) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.execute("INSERT OR REPLACE INTO analysis VALUES (?, ?, ?, ?)",
+                    (uid, category, reason, decision))
+    con.close()
