@@ -66,3 +66,31 @@ def save_analysis(uid, category, reason, decision) -> None:
         con.execute("INSERT OR REPLACE INTO analysis VALUES (?, ?, ?, ?)",
                     (uid, category, reason, decision))
     con.close()
+
+APPROVAL_SCHEMA = """
+CREATE TABLE IF NOT EXISTS approvals (
+    uid INTEGER PRIMARY KEY,
+    approved_at TEXT DEFAULT CURRENT_TIMESTAMP
+)
+"""
+
+
+def open_proposals() -> list[tuple]:
+    con = sqlite3.connect(DB_PATH)
+    con.execute(APPROVAL_SCHEMA)
+    rows = con.execute("""
+        SELECT m.address, m.uid, a.category, m.subject
+        FROM analysis a
+        JOIN mails m ON m.uid = a.uid
+        LEFT JOIN approvals p ON p.uid = a.uid
+        WHERE a.decision = 'vorschlagen' AND p.uid IS NULL""").fetchall()
+    con.close()
+    return rows
+
+
+def approve(uids: list[int]) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.executemany("INSERT OR IGNORE INTO approvals (uid) VALUES (?)",
+                        [(uid,) for uid in uids])
+    con.close()
