@@ -34,3 +34,9 @@ def known_uids() -> set[int]:
     uids = {row[0] for row in con.execute("SELECT uid FROM mails")}
     con.close()
     return uids
+
+def load_mails() -> list[tuple[str, str]]:
+    con = sqlite3.connect(DB_PATH)
+    rows = con.execute("SELECT address, subject FROM mails").fetchall()
+    con.close()
+    return rows
