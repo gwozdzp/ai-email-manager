@@ -26,3 +26,6 @@ def evaluate(address: str, subject: str) -> tuple[str, str]:
     if is_unwanted(address):
         return "vorschlagen", "unerwünschter Absender"
     return "behalten", "keine Regel"
+
+def has_protected_word(subject: str) -> bool:
+    return any(w in subject.casefold() for w in PROTECTED_WORDS)
