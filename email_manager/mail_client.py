@@ -1,20 +1,50 @@
 import ssl
+from dataclasses import dataclass
+from email import message_from_bytes, policy
+
 import keyring
 from imapclient import IMAPClient
 
 SERVICE = "ai-email-manager"
 HOST = "secureimap.t-online.de"
 
-def count_inbox() -> int:
+
+@dataclass
+class MailHeader:
+    uid: int
+    date: str
+    sender: str
+    subject: str
+
+
+def _connect() -> IMAPClient:
     address = keyring.get_password(SERVICE, "address")
-    password = keyring.get_password(SERVICE, address)
     if not address:
-        raise RuntimeError("E-Mail-Adresse fehlt im Schlüsselbund.")
+        raise RuntimeError("Adresse fehlt im Schlüsselbund.")
+    password = keyring.get_password(SERVICE, address)
     if not password:
         raise RuntimeError("Passwort fehlt im Schlüsselbund.")
-    context = ssl.create_default_context()
+    client = IMAPClient(HOST, port=993,
+                        ssl_context=ssl.create_default_context())
+    client.login(address, password)
+    return client
 
-    with IMAPClient(HOST, port=993, ssl_context=context) as client:
-        client.login(address, password)
-        info = client.select_folder("INBOX", readonly=True)
-        return info[b"EXISTS"]
+
+def _clean(value) -> str:
+    return "".join(c for c in str(value or "") if c.isprintable())
+
+
+def fetch_latest(limit: int = 10) -> list[MailHeader]:
+    with _connect() as client:
+        client.select_folder("INBOX", readonly=True)
+        uids = sorted(client.search(["ALL"]))[-limit:]
+        data = client.fetch(uids, ["BODY.PEEK[HEADER]"])
+
+    mails = []
+    for uid in reversed(uids):
+        msg = message_from_bytes(data[uid][b"BODY[HEADER]"],
+                                 policy=policy.default)
+        mails.append(MailHeader(uid, _clean(msg["Date"]),
+                                _clean(msg["From"]),
+                                _clean(msg["Subject"])))
+    return mails
