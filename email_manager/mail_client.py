@@ -34,17 +34,22 @@ def _clean(value) -> str:
     return "".join(c for c in str(value or "") if c.isprintable())
 
 
-def fetch_latest(limit: int = 10) -> list[MailHeader]:
+def _parse(uid, raw) -> MailHeader:
+    try:
+        msg = message_from_bytes(raw, policy=policy.default)
+        return MailHeader(uid, _clean(msg["Date"]),
+                          _clean(msg["From"]),
+                          _clean(msg["Subject"]))
+    except Exception:
+        return MailHeader(uid, "", "", "(Kopfzeile nicht lesbar)")
+
+
+def fetch_new(known: set[int], batch_size: int = 500):
     with _connect() as client:
         client.select_folder("INBOX", readonly=True)
-        uids = sorted(client.search(["ALL"]))[-limit:]
-        data = client.fetch(uids, ["BODY.PEEK[HEADER]"])
-
-    mails = []
-    for uid in reversed(uids):
-        msg = message_from_bytes(data[uid][b"BODY[HEADER]"],
-                                 policy=policy.default)
-        mails.append(MailHeader(uid, _clean(msg["Date"]),
-                                _clean(msg["From"]),
-                                _clean(msg["Subject"])))
-    return mails
+        new = [u for u in client.search(["ALL"]) if u not in known]
+        for i in range(0, len(new), batch_size):
+            batch = new[i:i + batch_size]
+            data = client.fetch(batch, ["BODY.PEEK[HEADER]"])
+            yield [_parse(u, data[u][b"BODY[HEADER]"])
+                   for u in batch if u in data]
