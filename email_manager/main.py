@@ -1,4 +1,5 @@
-from email_manager.mail_client import fetch_latest
+from email_manager.mail_client import fetch_new
+from email_manager.storage import known_uids, save_mails
 
-for mail in fetch_latest():
-    print(f"{mail.date}\n  {mail.sender}\n  {mail.subject}\n")
+for batch in fetch_new(known_uids()):
+    print("Gespeichert:", save_mails(batch))
