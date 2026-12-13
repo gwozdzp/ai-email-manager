@@ -1,0 +1,14 @@
+unwanted_senders = [
+    "eu.playstationmail.net", "facebookmail.com", "de-news.adidas.com",
+    "edates.de", "payback.de", "news.dominos.de", "spond.com",
+    "ryanairemail.com", "ryanairemail.de", "emailboohooman.com",
+    "info.o2.de", "mail-reply.sparwelt.de",
+]
+
+protected_words = [
+    "rechnung", "invoice", "zahlung", "beleg", "receipt", "mahnung",
+    "bestellung", "your order", "versand", "sendung", "lieferung",
+    "vertrag", "kündigung", "buchung", "booking", "reservierung",
+    "check-in", "passwort", "password", "sicherheit", "security",
+    "bestätig", "confirm", "verification",
+]
