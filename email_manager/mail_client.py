@@ -53,3 +53,12 @@ def fetch_new(known: set[int], batch_size: int = 500):
             data = client.fetch(batch, ["BODY.PEEK[HEADER]"])
             yield [_parse(u, data[u][b"BODY[HEADER]"])
                    for u in batch if u in data]
+
+def server_info():
+    with _connect() as client:
+        return client.has_capability("MOVE"), client.list_folders()
+
+def uid_validity() -> int:
+    with _connect() as client:
+        info = client.select_folder("INBOX", readonly=True)
+        return info[b"UIDVALIDITY"]

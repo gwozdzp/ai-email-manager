@@ -94,3 +94,40 @@ def approve(uids: list[int]) -> None:
         con.executemany("INSERT OR IGNORE INTO approvals (uid) VALUES (?)",
                         [(uid,) for uid in uids])
     con.close()
+
+MOVED_SCHEMA = """CREATE TABLE IF NOT EXISTS moved (
+    uid INTEGER PRIMARY KEY, moved_at TEXT DEFAULT CURRENT_TIMESTAMP)"""
+
+
+def approved_open(limit: int) -> dict:
+    con = sqlite3.connect(DB_PATH)
+    con.execute(MOVED_SCHEMA)
+    rows = con.execute("""
+        SELECT m.uid, m.sender, m.subject FROM approvals p
+        JOIN mails m ON m.uid = p.uid
+        LEFT JOIN moved v ON v.uid = p.uid
+        WHERE v.uid IS NULL ORDER BY m.uid LIMIT ?""", (limit,)).fetchall()
+    con.close()
+    return {uid: (sender, subject) for uid, sender, subject in rows}
+
+
+def mark_moved(uids: list) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.executemany("INSERT OR IGNORE INTO moved (uid) VALUES (?)",
+                        [(u,) for u in uids])
+    con.close()
+
+
+def check_uidvalidity(current: int) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.execute("CREATE TABLE IF NOT EXISTS meta "
+                    "(key TEXT PRIMARY KEY, value INTEGER)")
+        con.execute("INSERT OR IGNORE INTO meta VALUES ('uidvalidity', ?)",
+                    (current,))
+    stored = con.execute("SELECT value FROM meta "
+                         "WHERE key = 'uidvalidity'").fetchone()[0]
+    con.close()
+    if stored != current:
+        raise RuntimeError("UIDVALIDITY geändert, Datenbank neu aufbauen.")
