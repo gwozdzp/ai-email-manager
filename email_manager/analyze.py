@@ -3,7 +3,7 @@ from email_manager.decision import decide
 from email_manager.mail_client import sent_addresses
 from email_manager.storage import open_mails, save_analysis
 
-LIMIT = 50
+LIMIT = None
 
 todo = open_mails()
 if LIMIT:

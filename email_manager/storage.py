@@ -131,3 +131,13 @@ def check_uidvalidity(current: int) -> None:
     con.close()
     if stored != current:
         raise RuntimeError("UIDVALIDITY geändert, Datenbank neu aufbauen.")
+
+def remove_missing(present: set[int]) -> int:
+    if not present:
+        return 0
+    gone = [(uid,) for uid in known_uids() - present]
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.executemany("DELETE FROM mails WHERE uid = ?", gone)
+    con.close()
+    return len(gone)
