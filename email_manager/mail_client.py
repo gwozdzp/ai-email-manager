@@ -78,3 +78,8 @@ def sent_addresses() -> set[str]:
                     pairs = getaddresses([str(v) for v in values])
                     found.update(a.lower() for _, a in pairs if a)
     return found
+
+def server_uids() -> set[int]:
+    with _connect() as client:
+        client.select_folder("INBOX", readonly=True)
+        return set(client.search(["ALL"]))
