@@ -1,14 +1,20 @@
 from email_manager.classifier import classify
 from email_manager.decision import decide
-from email_manager.rules import is_unwanted
+from email_manager.mail_client import sent_addresses
 from email_manager.storage import open_mails, save_analysis
 
-LIMIT = 20
+LIMIT = 50
 
-todo = [m for m in open_mails() if is_unwanted(m[2])]
+todo = open_mails()
+if LIMIT:
+    todo = todo[-LIMIT:]
+
+contacts = sent_addresses()
+print("Geschützte Kontakte:", len(contacts))
 
 for number, (uid, sender, address, subject) in enumerate(todo, 1):
     verdict = classify(sender, subject)
-    decision = decide(address, subject, verdict.category)
+    decision = decide(address, subject, verdict.category, contacts)
     save_analysis(uid, verdict.category, verdict.reason, decision)
-    print(f"{number}/{len(todo)} {decision:12} {subject[:50]}")
+    print(f"{number}/{len(todo)} {decision:11} {verdict.category:16} "
+          f"{address[:28]} | {subject[:40]}")

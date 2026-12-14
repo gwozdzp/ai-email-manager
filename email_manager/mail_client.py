@@ -1,6 +1,7 @@
 import ssl
 from dataclasses import dataclass
 from email import message_from_bytes, policy
+from email.utils import getaddresses
 
 import keyring
 from imapclient import IMAPClient
@@ -62,3 +63,18 @@ def uid_validity() -> int:
     with _connect() as client:
         info = client.select_folder("INBOX", readonly=True)
         return info[b"UIDVALIDITY"]
+
+def sent_addresses() -> set[str]:
+    found = set()
+    with _connect() as client:
+        for folder in ("INBOX.Sent", "INBOX.Sent Messages"):
+            client.select_folder(folder, readonly=True)
+            uids = client.search(["ALL"])
+            for i in range(0, len(uids), 200):
+                data = client.fetch(uids[i:i + 200], ["BODY.PEEK[HEADER]"])
+                for raw in data.values():
+                    msg = message_from_bytes(raw[b"BODY[HEADER]"])
+                    values = msg.get_all("To", []) + msg.get_all("Cc", [])
+                    pairs = getaddresses([str(v) for v in values])
+                    found.update(a.lower() for _, a in pairs if a)
+    return found
