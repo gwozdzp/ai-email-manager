@@ -1,7 +1,7 @@
 from email_manager.classifier import classify
 from email_manager.decision import decide
 from email_manager.mail_client import sent_addresses
-from email_manager.storage import open_mails, save_analysis
+from email_manager.storage import kept_senders, open_mails, save_analysis
 
 
 def analyze(limit: int | None = None) -> None:
@@ -9,8 +9,8 @@ def analyze(limit: int | None = None) -> None:
     if limit:
         todo = todo[-limit:]
 
-    contacts = sent_addresses()
-    print("Geschützte Kontakte:", len(contacts))
+    contacts = sent_addresses() | kept_senders()
+    print("Geschützte Kontakte und Absender:", len(contacts))
 
     for number, (uid, sender, address, subject) in enumerate(todo, 1):
         verdict = classify(sender, subject)
