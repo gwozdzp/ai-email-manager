@@ -1,8 +1,7 @@
 import sqlite3
-from email.utils import parseaddr
+from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
 
 DB_PATH = Path("data/mails.db")
 
@@ -15,7 +14,24 @@ CREATE TABLE IF NOT EXISTS mails (
     subject TEXT
 )
 """
+ANALYSIS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS analysis (
+    uid INTEGER PRIMARY KEY, category TEXT,
+    reason TEXT, decision TEXT
+)
+"""
+APPROVAL_SCHEMA = """
+CREATE TABLE IF NOT EXISTS approvals (
+    uid INTEGER PRIMARY KEY,
+    approved_at TEXT DEFAULT CURRENT_TIMESTAMP
+)
+"""
+MOVED_SCHEMA = """CREATE TABLE IF NOT EXISTS moved (
+    uid INTEGER PRIMARY KEY, moved_at TEXT DEFAULT CURRENT_TIMESTAMP)"""
 
+META_SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER)
+"""
 
 def save_mails(mails) -> int:
     rows = [(m.uid, m.date, m.sender,
@@ -43,14 +59,6 @@ def load_mails() -> list[tuple[str, str]]:
     con.close()
     return rows
 
-ANALYSIS_SCHEMA = """
-CREATE TABLE IF NOT EXISTS analysis (
-    uid INTEGER PRIMARY KEY, category TEXT,
-    reason TEXT, decision TEXT
-)
-"""
-
-
 def open_mails() -> list[tuple]:
     con = sqlite3.connect(DB_PATH)
     con.execute(ANALYSIS_SCHEMA)
@@ -61,21 +69,12 @@ def open_mails() -> list[tuple]:
     con.close()
     return rows
 
-
 def save_analysis(uid, category, reason, decision) -> None:
     con = sqlite3.connect(DB_PATH)
     with con:
         con.execute("INSERT OR REPLACE INTO analysis VALUES (?, ?, ?, ?)",
                     (uid, category, reason, decision))
     con.close()
-
-APPROVAL_SCHEMA = """
-CREATE TABLE IF NOT EXISTS approvals (
-    uid INTEGER PRIMARY KEY,
-    approved_at TEXT DEFAULT CURRENT_TIMESTAMP
-)
-"""
-
 
 def open_proposals() -> list[tuple]:
     con = sqlite3.connect(DB_PATH)
@@ -89,17 +88,12 @@ def open_proposals() -> list[tuple]:
     con.close()
     return rows
 
-
 def approve(uids: list[int]) -> None:
     con = sqlite3.connect(DB_PATH)
     with con:
         con.executemany("INSERT OR IGNORE INTO approvals (uid) VALUES (?)",
                         [(uid,) for uid in uids])
     con.close()
-
-MOVED_SCHEMA = """CREATE TABLE IF NOT EXISTS moved (
-    uid INTEGER PRIMARY KEY, moved_at TEXT DEFAULT CURRENT_TIMESTAMP)"""
-
 
 def approved_open(limit: int) -> dict:
     con = sqlite3.connect(DB_PATH)
@@ -112,7 +106,6 @@ def approved_open(limit: int) -> dict:
     con.close()
     return {uid: (sender, subject) for uid, sender, subject in rows}
 
-
 def mark_moved(uids: list) -> None:
     con = sqlite3.connect(DB_PATH)
     with con:
@@ -120,12 +113,10 @@ def mark_moved(uids: list) -> None:
                         [(u,) for u in uids])
     con.close()
 
-
 def check_uidvalidity(current: int) -> None:
     con = sqlite3.connect(DB_PATH)
     with con:
-        con.execute("CREATE TABLE IF NOT EXISTS meta "
-                    "(key TEXT PRIMARY KEY, value INTEGER)")
+        con.execute(META_SCHEMA)
         con.execute("INSERT OR IGNORE INTO meta VALUES ('uidvalidity', ?)",
                     (current,))
     stored = con.execute("SELECT value FROM meta "
