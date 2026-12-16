@@ -32,6 +32,12 @@ MOVED_SCHEMA = """CREATE TABLE IF NOT EXISTS moved (
 META_SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER)
 """
+KEPT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS kept_senders (
+    address TEXT PRIMARY KEY,
+    kept_at TEXT DEFAULT CURRENT_TIMESTAMP
+)
+"""
 
 def save_mails(mails) -> int:
     rows = [(m.uid, m.date, m.sender,
@@ -79,12 +85,15 @@ def save_analysis(uid, category, reason, decision) -> None:
 def open_proposals() -> list[tuple]:
     con = sqlite3.connect(DB_PATH)
     con.execute(APPROVAL_SCHEMA)
+    con.execute(KEPT_SCHEMA)
     rows = con.execute("""
         SELECT m.address, m.uid, a.category, m.subject
         FROM analysis a
         JOIN mails m ON m.uid = a.uid
         LEFT JOIN approvals p ON p.uid = a.uid
-        WHERE a.decision = 'vorschlagen' AND p.uid IS NULL""").fetchall()
+        WHERE a.decision = 'vorschlagen' AND p.uid IS NULL
+          AND m.address NOT IN (SELECT address FROM kept_senders)
+        """).fetchall()
     con.close()
     return rows
 
@@ -155,3 +164,18 @@ def report_for(uids: set[int]):
             "FROM mails m LEFT JOIN analysis a ON a.uid = m.uid "
             "ORDER BY m.uid").fetchall()
     return [row for row in rows if row[0] in uids]
+
+def keep_sender(address: str) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.execute(KEPT_SCHEMA)
+        con.execute("INSERT OR IGNORE INTO kept_senders (address) VALUES (?)",
+                    (address,))
+    con.close()
+
+def kept_senders() -> set[str]:
+    con = sqlite3.connect(DB_PATH)
+    con.execute(KEPT_SCHEMA)
+    rows = con.execute("SELECT address FROM kept_senders").fetchall()
+    con.close()
+    return {row[0] for row in rows}

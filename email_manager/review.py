@@ -1,7 +1,7 @@
 import random
 from collections import defaultdict
 
-from email_manager.storage import approve, open_proposals
+from email_manager.storage import approve, keep_sender, open_proposals
 
 
 def review() -> None:
@@ -21,3 +21,6 @@ def review() -> None:
         if answer == "j":
             approve([uid for uid, _, _ in mails])
             print("  Vorgemerkt.")
+        if answer == "n":
+            keep_sender(address)
+            print("  Wird künftig behalten.")
