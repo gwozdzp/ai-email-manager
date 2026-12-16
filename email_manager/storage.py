@@ -1,6 +1,8 @@
 import sqlite3
 from email.utils import parseaddr
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 DB_PATH = Path("data/mails.db")
 
@@ -141,3 +143,24 @@ def remove_missing(present: set[int]) -> int:
         con.executemany("DELETE FROM mails WHERE uid = ?", gone)
     con.close()
     return len(gone)
+
+def uids_since(days: int) -> set[int]:
+    limit = datetime.now(timezone.utc) - timedelta(days=days)
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute("SELECT uid, date FROM mails").fetchall()
+    found = set()
+    for uid, date in rows:
+        try:
+            if parsedate_to_datetime(date) >= limit:
+                found.add(uid)
+        except (TypeError, ValueError):
+            pass   # Datum nicht lesbar: Mail wird nicht angefasst
+    return found
+
+def report_for(uids: set[int]):
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute(
+            "SELECT m.uid, m.address, m.subject, a.category, a.decision "
+            "FROM mails m LEFT JOIN analysis a ON a.uid = m.uid "
+            "ORDER BY m.uid").fetchall()
+    return [row for row in rows if row[0] in uids]
