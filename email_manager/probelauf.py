@@ -1,9 +1,9 @@
-import runpy 
 import sys  
 
 from datetime import datetime
 from email_manager.storage import report_for, uids_since
 from email_manager.sync import sync
+from email_manager.analyze import analyze
 
 WINDOWS = {"1": 7, "2": 14, "3": 2}   # Taste -> Tage
 
@@ -16,7 +16,7 @@ days = WINDOWS[choice]
 sync()
 
 print("\n== analyze ==")
-runpy.run_module("email_manager.analyze", run_name="__main__")
+analyze()
 
 print(f"\n== Probelauf: letzte {days} Tage ==")
 rows = report_for(uids_since(days))
