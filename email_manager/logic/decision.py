@@ -1,4 +1,4 @@
-from email_manager.rules import has_protected_word, is_unwanted, is_trusted
+from email_manager.logic.rules import has_protected_word, is_unwanted, is_trusted
 
 DELETABLE = {"werbung", "benachrichtigung", "spam"}
 SURE = {"werbung", "spam"}

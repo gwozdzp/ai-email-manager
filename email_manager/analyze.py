@@ -1,5 +1,5 @@
 from email_manager.classifier import classify
-from email_manager.decision import decide
+from email_manager.logic.decision import decide
 from email_manager.mail_client import sent_addresses
 from email_manager.storage import kept_senders, open_mails, save_analysis
 
