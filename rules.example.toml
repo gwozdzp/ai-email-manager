@@ -8,3 +8,7 @@ protected_words = [
     "check-in", "passwort", "password", "sicherheit", "security",
     "bestätig", "confirm", "verification",
 ]
+
+trusted_domains = ["apple.com", "google.com", "microsoft.com", 
+    "paypal.com", "amazon.de", "amazon.com", "dhl.de"
+]

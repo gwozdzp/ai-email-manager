@@ -1,4 +1,4 @@
-from email_manager.rules import has_protected_word, is_unwanted
+from email_manager.rules import has_protected_word, is_unwanted, is_trusted
 
 DELETABLE = {"werbung", "benachrichtigung", "spam"}
 SURE = {"werbung", "spam"}
@@ -11,6 +11,8 @@ def decide(address: str, subject: str, category: str,
     if category not in DELETABLE:
         return "behalten"
     if has_protected_word(subject):
+        return "prüfen"
+    if category == "spam" and is_trusted(address):
         return "prüfen"
     if category in SURE or is_unwanted(address):
         return "vorschlagen"

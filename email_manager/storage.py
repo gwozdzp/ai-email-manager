@@ -38,6 +38,12 @@ CREATE TABLE IF NOT EXISTS kept_senders (
     kept_at TEXT DEFAULT CURRENT_TIMESTAMP
 )
 """
+GOLD_SCHEMA = """
+CREATE TABLE IF NOT EXISTS gold (
+    uid INTEGER PRIMARY KEY, sender TEXT, address TEXT,
+    subject TEXT, should_delete INTEGER
+)
+"""
 
 def save_mails(mails) -> int:
     rows = [(m.uid, m.date, m.sender,
@@ -179,3 +185,38 @@ def kept_senders() -> set[str]:
     rows = con.execute("SELECT address FROM kept_senders").fetchall()
     con.close()
     return {row[0] for row in rows}
+
+def unlabeled_sample(n: int, categories: tuple = ()) -> list[tuple]:
+    sql = """
+        SELECT m.uid, m.sender, m.address, m.subject
+        FROM mails m
+        JOIN analysis a ON a.uid = m.uid
+        LEFT JOIN gold g ON g.uid = m.uid
+        WHERE g.uid IS NULL"""
+    params: list = []
+    if categories:
+        sql += " AND a.category IN (%s)" % ",".join("?" * len(categories))
+        params += list(categories)
+    sql += " ORDER BY RANDOM() LIMIT ?"
+    params.append(n)
+    con = sqlite3.connect(DB_PATH)
+    con.execute(GOLD_SCHEMA)
+    rows = con.execute(sql, params).fetchall()
+    con.close()
+    return rows
+
+def save_label(uid, sender, address, subject, should_delete: bool) -> None:
+    con = sqlite3.connect(DB_PATH)
+    with con:
+        con.execute(GOLD_SCHEMA)
+        con.execute("INSERT OR REPLACE INTO gold VALUES (?, ?, ?, ?, ?)",
+                    (uid, sender, address, subject, int(should_delete)))
+    con.close()
+
+def gold_rows() -> list[tuple]:
+    con = sqlite3.connect(DB_PATH)
+    con.execute(GOLD_SCHEMA)
+    rows = con.execute("SELECT sender, address, subject, should_delete "
+                       "FROM gold").fetchall()
+    con.close()
+    return rows

@@ -14,3 +14,6 @@ def test_schutzwort_wird_geprueft():
 
 def test_kontakt_bleibt():
     assert decide(AD, "Angebot", "werbung", {AD}) == "behalten"
+
+def test_vertrauter_anbieter_nie_spam():
+    assert decide("appleid@apple.com", "Neue Anmeldung", "spam") == "prüfen"
