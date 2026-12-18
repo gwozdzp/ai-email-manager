@@ -117,21 +117,24 @@ pytest
 
 ```
 email_manager/
-  mail_client.py   IMAP-Zugriff (lesend), Schlüsselbund
-  storage.py       SQLite-Datenbank
-  classifier.py    lokale KI-Einordnung (Pydantic-Schema)
-  decision.py      feste Entscheidungsregeln
-  rules.py         Laden von rules.toml
-  sync.py          neue Mails laden, Datenbank abgleichen
-  analyze.py       Mails analysieren
-  review.py        Vorschläge freigeben
-  apply.py         freigegebene Mails verschieben
-  trash.py         Verschieben mit Prüfung und Protokoll
-  probelauf.py     Probelauf für ein Zeitfenster
-  assistant.py     Textassistent mit Tool Calling
-  menu.py          Einstieg
+  mail/        IMAP-Zugriff
+    client.py    Verbindung, Schlüsselbund, Kontakte
+    sync.py      neue Mails laden, Datenbank abgleichen
+    trash.py     Verschieben mit Prüfung und Protokoll
+  ai/          lokale KI
+    classifier.py  Einordnung (Pydantic-Schema)
+    assistant.py   Textassistent mit Tool Calling
+  logic/       feste Regeln ohne KI
+    rules.py       Laden von rules.toml
+    decision.py    behalten / prüfen / vorschlagen
+  cli/         Bedienung im Terminal
+    menu.py, run.py, analyze.py, review.py, apply.py,
+    probelauf.py, contacts.py
+    label.py       Prüfmenge bewerten
+    evaluate.py    KI und Regeln an der Prüfmenge messen
+  storage.py   SQLite-Datenbank
 tests/
-data/              lokal, nicht im Repository (Datenbank, Protokolle)
+data/          lokal, nicht im Repository
 ```
 
 ## Stand und Ausblick
