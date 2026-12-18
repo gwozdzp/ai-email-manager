@@ -1,6 +1,6 @@
 import time
 
-from email_manager.classifier import classify
+from email_manager.ai.classifier import classify
 
 MAILS = [
     ("news@shop.example", "Nur heute: 30% auf alles"),
