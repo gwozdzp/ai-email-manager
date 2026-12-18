@@ -1,6 +1,7 @@
 from email_manager.contacts import show_contacts
 from email_manager.probelauf import days_for, probelauf
 from email_manager.run import run
+from email_manager.assistant import chat
 
 
 def ask_probelauf() -> None:
@@ -15,6 +16,7 @@ OPTIONS = {
     "1": ("Kontakte anzeigen", show_contacts),
     "2": ("Neue Mails laden, analysieren, freigeben", run),
     "3": ("Probelauf für ein Zeitfenster", ask_probelauf),
+    "4": ("Auftrag per Text eingeben", chat),
     "q": ("Beenden", None),
 }
 
