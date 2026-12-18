@@ -1,8 +1,8 @@
 import ollama
 
 from email_manager.ai.classifier import MODEL
-from email_manager.contacts import show_contacts as _show_contacts
-from email_manager.probelauf import probelauf as _probelauf
+from email_manager.cli.contacts import show_contacts as _show_contacts
+from email_manager.cli.probelauf import probelauf as _probelauf
 from email_manager.storage import approve, approved_open, kept_senders, mark_moved
 from email_manager.mail.trash import move_to_trash
 

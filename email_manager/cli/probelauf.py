@@ -1,7 +1,7 @@
 import sys
 from datetime import datetime
 
-from email_manager.analyze import analyze
+from email_manager.cli.analyze import analyze
 from email_manager.storage import report_for, uids_since
 from email_manager.mail.sync import sync
 
