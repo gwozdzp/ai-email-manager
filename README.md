@@ -39,7 +39,7 @@ Aktuell werden nur Absender und Betreff analysiert, keine Mailtexte und Anhänge
 
 ## Funktionen
 
-- Menü als einziger Einstieg (`python -m email_manager.menu`)
+- Menü als einziger Einstieg (`python -m email_manager.cli.menu`)
 - Voller Lauf: Mails laden, analysieren, Vorschläge freigeben, in den Papierkorb verschieben
 - Probelauf für ein Zeitfenster (1 Woche, 2 Wochen, 2 Tage), verschiebt nichts und schreibt ein Protokoll
 - Wöchentlicher Probelauf per Zeitplaner (macOS `launchd`)
@@ -81,7 +81,7 @@ python -c "import keyring, getpass; a = input('Adresse: '); keyring.set_password
 ## Benutzung
 
 ```bash
-python -m email_manager.menu
+python -m email_manager.cli.menu
 ```
 
 | Taste | Aktion |
@@ -97,7 +97,7 @@ Bei der Freigabe gilt pro Absender: `j` = vormerken, `m` = mehr Beispiele, `n` =
 Probelauf ohne Menü, zum Beispiel für den Zeitplaner (die Zahl wählt das Zeitfenster):
 
 ```bash
-python -m email_manager.probelauf 1
+python -m email_manager.cli.probelauf 1
 ```
 
 ## Konfiguration

@@ -1,6 +1,6 @@
-from email_manager.contacts import show_contacts
-from email_manager.probelauf import days_for, probelauf
-from email_manager.run import run
+from email_manager.cli.contacts import show_contacts
+from email_manager.cli.probelauf import days_for, probelauf
+from email_manager.cli.run import run
 from email_manager.ai.assistant import chat
 
 
