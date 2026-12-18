@@ -1,7 +1,7 @@
 import tomllib
 from pathlib import Path
 
-CONFIG = Path(__file__).parent.parent / "rules.toml"
+CONFIG = Path(__file__).parent.parent.parent / "rules.toml"
 
 with CONFIG.open("rb") as file:
     config = tomllib.load(file)

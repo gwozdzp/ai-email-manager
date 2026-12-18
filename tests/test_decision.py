@@ -1,4 +1,4 @@
-from email_manager.decision import decide
+from email_manager.logic.decision import decide
 
 AD = "a@payback.de"
 
