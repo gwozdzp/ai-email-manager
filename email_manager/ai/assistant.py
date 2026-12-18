@@ -4,7 +4,7 @@ from email_manager.ai.classifier import MODEL
 from email_manager.contacts import show_contacts as _show_contacts
 from email_manager.probelauf import probelauf as _probelauf
 from email_manager.storage import approve, approved_open, kept_senders, mark_moved
-from email_manager.trash import move_to_trash
+from email_manager.mail.trash import move_to_trash
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "

@@ -1,4 +1,4 @@
-from email_manager.mail_client import sent_addresses
+from email_manager.mail.client import sent_addresses
 from email_manager.storage import kept_senders
 
 

@@ -1,5 +1,5 @@
-from email_manager.mail_client import _connect, _parse
-from email_manager.trash import move_to_trash
+from email_manager.mail.client import _connect, _parse
+from email_manager.mail.trash import move_to_trash
 
 with _connect() as client:
     client.select_folder("INBOX", readonly=True)
