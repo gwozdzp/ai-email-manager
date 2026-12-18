@@ -1,7 +1,7 @@
 from email_manager.contacts import show_contacts
 from email_manager.probelauf import days_for, probelauf
 from email_manager.run import run
-from email_manager.assistant import chat
+from email_manager.ai.assistant import chat
 
 
 def ask_probelauf() -> None:
