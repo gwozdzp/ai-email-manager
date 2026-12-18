@@ -1,5 +1,5 @@
 from email_manager.storage import approved_open, mark_moved
-from email_manager.trash import move_to_trash
+from email_manager.mail.trash import move_to_trash
 
 
 def apply_approved() -> None:

@@ -1,6 +1,6 @@
 import logging
 
-from email_manager.mail_client import _connect, _parse
+from email_manager.mail.client import _connect, _parse
 
 TRASH = "INBOX.Trash"
 logging.basicConfig(filename="data/actions.log", level=logging.INFO,
