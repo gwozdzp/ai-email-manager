@@ -61,6 +61,7 @@ cd ai-email-manager
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp rules.example.toml rules.toml
 ```
 
 Lokales Modell:
@@ -101,7 +102,7 @@ python -m email_manager.probelauf 1
 
 ## Konfiguration
 
-`rules.toml` im Projektordner:
+`rules.example.toml` im Projektordner:
 
 - `unwanted_senders`: Domains, die du loswerden willst
 - `protected_words`: Wörter im Betreff, die eine Mail immer schützen
