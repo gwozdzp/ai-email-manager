@@ -3,11 +3,15 @@ import ollama
 from email_manager.classifier import MODEL
 from email_manager.contacts import show_contacts as _show_contacts
 from email_manager.probelauf import probelauf as _probelauf
+from email_manager.storage import approve, approved_open, kept_senders, mark_moved
+from email_manager.trash import move_to_trash
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
-          "Eingabe des Nutzers das passende Werkzeug. Passt keines, "
-          "antworte kurz auf Deutsch, dass du das nicht kannst.")
+          "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
+          "7 Tage. Verschieben nur, wenn der Nutzer es ausdrücklich verlangt. "
+          "Passt keines, antworte kurz auf Deutsch, dass du das nicht kannst.")
 
+STATE = {"rows": []} 
 
 def show_contacts() -> str:
     """Zeigt die geschützten Kontakte und behaltenen Absender an."""
@@ -24,12 +28,40 @@ def probelauf(days: int) -> str:
     days = int(days)
     if not 1 <= days <= 31:
         return "Der Zeitraum muss zwischen 1 und 31 Tagen liegen."
-    _probelauf(days)
-    return "Probelauf fertig."
+    STATE["rows"] = _probelauf(days)
+    return f"Analyse fertig, {len(STATE['rows'])} Mails."
 
+def verschiebe_vorschlaege(senders: str = "") -> str:
+    """Legt die zuletzt vorgeschlagenen Mails in den Papierkorb, nach Rückfrage.
+    Nur aufrufen, wenn der Nutzer ausdrücklich verschieben oder löschen will.
 
-TOOLS = {"show_contacts": show_contacts, "probelauf": probelauf}
+    Args:
+        senders: Teile von Absenderadressen, durch Komma getrennt. Leer heißt alle Vorschläge.
+    """
+    if not STATE["rows"]:
+        return "Erst die Mails analysieren."
+    kept = kept_senders()
+    proposals = [r for r in STATE["rows"]
+                 if r[4] == "vorschlagen" and r[1] not in kept]
+    wanted = [s.strip().lower() for s in senders.split(",") if s.strip()]
+    if wanted:
+        proposals = [r for r in proposals if any(w in r[1] for w in wanted)]
+    if not proposals:
+        return "Keine passenden Vorschläge."
 
+    for row in proposals:
+        print(f"{row[1][:35]:35} | {row[2][:40]}")
+    if input(f"{len(proposals)} in den Papierkorb? Tippe JA: ") != "JA":
+        return "Abgebrochen, nichts verschoben."
+
+    uids = {row[0] for row in proposals}
+    approve(list(uids))
+    expected = {u: v for u, v in approved_open(5000).items() if u in uids}
+    moved = move_to_trash(expected)
+    mark_moved(moved)
+    return f"Verschoben: {len(moved)}"
+
+TOOLS = {"show_contacts": show_contacts, "probelauf": probelauf, "verschiebe_vorschlaege": verschiebe_vorschlaege}
 
 def handle(text: str) -> None:
     response = ollama.chat(
