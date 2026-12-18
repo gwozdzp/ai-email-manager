@@ -12,7 +12,7 @@ def days_for(choice: str) -> int | None:
     return WINDOWS.get(choice)
 
 
-def probelauf(days: int) -> None:
+def probelauf(days: int) -> list:
     sync()
     print("\n== analyze ==")
     analyze()
@@ -32,7 +32,7 @@ def probelauf(days: int) -> None:
         for row in rows:
             if row[4] == "vorschlagen":
                 log.write(f"   würde verschieben: {row[1]} | {row[2][:60]}\n")
-
+    return rows
 
 if __name__ == "__main__":
     choice = (sys.argv[1] if len(sys.argv) > 1
