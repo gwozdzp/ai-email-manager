@@ -3,7 +3,7 @@ import ollama
 from email_manager.ai.classifier import MODEL
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
-from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders
+from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails
 from email_manager.mail.trash import move_to_trash
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
@@ -76,9 +76,28 @@ def haeufigste_absender(days: int) -> str:
         print(f"{count:4}  {address}")
     return "Fertig."
 
-TOOLS = {"show_contacts": show_contacts, "probelauf": probelauf,
+def suche_mails(absender: str = "", betreff: str = "", days: int = 0) -> str:
+    """Sucht Mails nach Teil der Absenderadresse, Wort im Betreff und oder Zeitraum. Verändert nichts.
+
+    Args:
+        absender: Teil der Absenderadresse, zum Beispiel flaconi. Leer heißt egal.
+        betreff: Wort im Betreff. Leer heißt egal.
+        days: Nur Mails der letzten Tage. 0 heißt kein Zeitraum.
+    """
+    days = int(days)
+    if not (absender or betreff or days):
+        return "Bitte Absender, Betreff oder Zeitraum angeben."
+    rows, total = search_mails(absender, betreff, days)
+    for uid, date, address, subject in rows:
+        print(f"{date[5:16]}  {address[:30]:30} | {(subject or '')[:50]}")
+    more = f", die ersten {len(rows)} gezeigt" if total > len(rows) else ""
+    return f"{total} Treffer{more}."
+
+TOOLS = {"show_contacts": show_contacts, 
+         "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
-         "haeufigste_absender": haeufigste_absender}
+         "haeufigste_absender": haeufigste_absender, 
+         "suche_mails": suche_mails}
 
 def handle(text: str) -> None:
     response = ollama.chat(
