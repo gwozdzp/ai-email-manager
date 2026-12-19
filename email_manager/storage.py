@@ -2,6 +2,7 @@ import sqlite3
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from collections import Counter
 
 DB_PATH = Path("data/mails.db")
 
@@ -220,3 +221,10 @@ def gold_rows() -> list[tuple]:
                        "FROM gold").fetchall()
     con.close()
     return rows
+
+def top_senders(days: int, limit: int = 5) -> list[tuple]:
+    uids = uids_since(days)
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute("SELECT uid, address FROM mails").fetchall()
+    counts = Counter(address for uid, address in rows if uid in uids)
+    return counts.most_common(limit)
