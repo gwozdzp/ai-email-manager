@@ -1,9 +1,12 @@
 import ollama
 
+from email.utils import parseaddr
+
+from email_manager.mail.restore import find_in_trash, restore_from_trash
 from email_manager.ai.classifier import MODEL
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
-from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails
+from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender
 from email_manager.mail.trash import move_to_trash
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
@@ -93,11 +96,56 @@ def suche_mails(absender: str = "", betreff: str = "", days: int = 0) -> str:
     more = f", die ersten {len(rows)} gezeigt" if total > len(rows) else ""
     return f"{total} Treffer{more}."
 
+def suche_papierkorb(absender: str = "", betreff: str = "", days: int = 0) -> str:
+    """Sucht im Papierkorb nach Mails. Verändert nichts.
+
+    Args:
+        absender: Teil der Absenderadresse. Leer heißt egal.
+        betreff: Wort im Betreff. Leer heißt egal.
+        days: Nur Mails der letzten Tage. 0 heißt kein Zeitraum.
+    """
+    rows, total = find_in_trash(absender, betreff, int(days))
+    for uid, sender, subject, date in rows:
+        print(f"{date[5:16]}  {parseaddr(sender)[1][:30]:30} | {subject[:50]}")
+    return f"{total} Treffer im Papierkorb."
+
+
+def hole_zurueck(absender: str = "", betreff: str = "", days: int = 0) -> str:
+    """Holt Mails aus dem Papierkorb zurück in den Posteingang, nach Rückfrage.
+    Nur aufrufen, wenn der Nutzer ausdrücklich zurückholen oder wiederherstellen will.
+
+    Args:
+        absender: Teil der Absenderadresse. Leer heißt egal.
+        betreff: Wort im Betreff. Leer heißt egal.
+        days: Nur Mails der letzten Tage. 0 heißt kein Zeitraum.
+    """
+    days = int(days)
+    if not (absender or betreff or days):
+        return "Bitte Absender, Betreff oder Zeitraum angeben."
+    rows, total = find_in_trash(absender, betreff, days)
+    if not rows:
+        return "Keine passenden Mails im Papierkorb."
+    for uid, sender, subject, date in rows:
+        print(f"{date[5:16]}  {parseaddr(sender)[1][:30]:30} | {subject[:50]}")
+    if total > len(rows):
+        print(f"(nur die ersten {len(rows)} von {total})")
+    if input(f"{len(rows)} zurück in den Posteingang? Tippe JA: ") != "JA":
+        return "Abgebrochen, nichts zurückgeholt."
+    expected = {uid: (sender, subject) for uid, sender, subject, _ in rows}
+    restored = restore_from_trash(expected)
+    if restored and input("Diese Absender künftig immer behalten? (j/n): "
+                          ).strip().lower() == "j":
+        for uid in restored:
+            keep_sender(parseaddr(expected[uid][0])[1].lower())
+    return f"Zurückgeholt: {len(restored)}"
+
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
          "haeufigste_absender": haeufigste_absender, 
-         "suche_mails": suche_mails}
+         "suche_mails": suche_mails,
+         "suche_papierkorb": suche_papierkorb,
+         "hole_zurueck": hole_zurueck}
 
 def handle(text: str) -> None:
     response = ollama.chat(
