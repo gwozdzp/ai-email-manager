@@ -3,13 +3,15 @@ import ollama
 from email_manager.ai.classifier import MODEL
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
-from email_manager.storage import approve, approved_open, kept_senders, mark_moved
+from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders
 from email_manager.mail.trash import move_to_trash
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
           "7 Tage. Verschieben nur, wenn der Nutzer es ausdrücklich verlangt. "
-          "Passt keines, antworte kurz auf Deutsch, dass du das nicht kannst.")
+          "Wähle nur ein Werkzeug, das genau zur Aufgabe passt. Ein Probelauf "
+          "ist keine Statistik. Passt keines, antworte kurz auf Deutsch, "
+          "dass du das nicht kannst.")
 
 STATE = {"rows": []} 
 
@@ -61,7 +63,22 @@ def verschiebe_vorschlaege(senders: str = "") -> str:
     mark_moved(moved)
     return f"Verschoben: {len(moved)}"
 
-TOOLS = {"show_contacts": show_contacts, "probelauf": probelauf, "verschiebe_vorschlaege": verschiebe_vorschlaege}
+def haeufigste_absender(days: int) -> str:
+    """Zeigt die Absender, von denen in den letzten Tagen die meisten Mails kamen. Verändert nichts.
+
+    Args:
+        days: Anzahl der Tage.
+    """
+    days = int(days)
+    if not 1 <= days <= 365:
+        return "Der Zeitraum muss zwischen 1 und 365 Tagen liegen."
+    for address, count in top_senders(days):
+        print(f"{count:4}  {address}")
+    return "Fertig."
+
+TOOLS = {"show_contacts": show_contacts, "probelauf": probelauf,
+         "verschiebe_vorschlaege": verschiebe_vorschlaege,
+         "haeufigste_absender": haeufigste_absender}
 
 def handle(text: str) -> None:
     response = ollama.chat(
