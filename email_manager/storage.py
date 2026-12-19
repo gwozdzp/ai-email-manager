@@ -228,3 +228,15 @@ def top_senders(days: int, limit: int = 5) -> list[tuple]:
         rows = db.execute("SELECT uid, address FROM mails").fetchall()
     counts = Counter(address for uid, address in rows if uid in uids)
     return counts.most_common(limit)
+
+def search_mails(address_part: str = "", subject_part: str = "",
+                 days: int = 0, limit: int = 50) -> tuple[list, int]:
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute("SELECT uid, date, address, subject "
+                          "FROM mails ORDER BY uid DESC").fetchall()
+    recent = uids_since(days) if days else None
+    a, s = address_part.casefold(), subject_part.casefold()
+    found = [r for r in rows
+             if a in r[2].casefold() and s in (r[3] or "").casefold()
+             and (recent is None or r[0] in recent)]
+    return found[:limit], len(found)
