@@ -33,7 +33,7 @@ Dazu gibt es einen Textassistenten, der Aufträge in normaler Sprache entgegenni
 ## Einrichtung
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/gwozdzp/ai-email-manager.git
 cd ai-email-manager
 python3 -m venv .venv
 source .venv/bin/activate
