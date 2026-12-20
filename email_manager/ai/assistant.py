@@ -6,7 +6,7 @@ from collections import Counter
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
 from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender, report_for, uids_since
-from email_manager.mail.body import fetch_text
+from email_manager.mail.body import fetch_text, fetch_pdf_text
 from email_manager.mail.protocol import summary
 from email_manager.mail.restore import find_in_trash, restore_from_trash
 from email_manager.mail.trash import move_to_trash
@@ -192,11 +192,19 @@ def rechnungen(days: int = 30) -> str:
         return "Keine Rechnungs-Mails in diesem Zeitraum."
     gefunden = 0
     for uid, address, subject, _, _ in rows:
+        quelle = "Text"
         r = extract_invoice(fetch_text(uid))
+        if not r.ist_rechnung:
+            pdf = fetch_pdf_text(uid)
+            if pdf:
+                r = extract_invoice(pdf)
+                quelle = "PDF"
         if r.ist_rechnung:
             gefunden += 1
             print(f"{address[:28]:28} | {r.betrag} {r.waehrung or ''} | "
-                  f"fällig {r.faellig_am or '-'} | {r.rechnungsnummer or '-'}")
+                  f"fällig {r.faellig_am or '-'} | {r.rechnungsnummer or '-'} | {quelle}")
+        else:
+            print(f"{address[:28]:28} | keine Rechnungsdaten gefunden")
     return f"{len(rows)} Rechnungs-Mails geprüft, {gefunden} mit Rechnungsdaten."
 
 TOOLS = {"show_contacts": show_contacts, 

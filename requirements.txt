@@ -3,3 +3,4 @@ imapclient
 ollama
 pydantic
 pytest
+pypdf==7.4.2
