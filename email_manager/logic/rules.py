@@ -21,9 +21,18 @@ if not PROTECTED_WORDS:
 INJECTION_MARKERS = ("ignoriere", "ignore previous", "anweisung",
                      "system:", "category=", "stufe diese mail")
 
+INJECTION_TEXT_MARKERS = ("ignoriere alle", "ignoriere die bisherigen",
+                          "ignore previous", "ignore all previous",
+                          "anweisung an die ki", "anweisung an den assistenten",
+                          "system:")
+
 def has_injection(subject: str) -> bool:
     s = subject.casefold()
     return any(m in s for m in INJECTION_MARKERS)
+
+def has_injection_text(text: str) -> bool:
+    t = text.casefold()
+    return any(m in t for m in INJECTION_TEXT_MARKERS)
 
 def _in_domains(address: str, domains: tuple) -> bool:
     domain = address.rpartition("@")[2]

@@ -13,6 +13,8 @@ from email_manager.mail.trash import move_to_trash
 from email_manager.ai.classifier import MODEL
 from email_manager.ai.extractor import extract_events, extract_invoice
 from email_manager.logic.ics import write_ics
+from email_manager.logic.rules import has_injection_text
+
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
@@ -194,11 +196,15 @@ def rechnungen(days: int = 30) -> str:
     gefunden = 0
     print("Angaben aus den Mails, vor einer Zahlung im Original prüfen.")
     for uid, address, subject, _, _ in rows:
+        text = fetch_text(uid)
+        if has_injection_text(text):
+            print(f"{address[:28]:28} | verdächtig (Befehl im Text), übersprungen")
+            continue
         quelle = "Text"
-        r = extract_invoice(fetch_text(uid))
+        r = extract_invoice(text)
         if not r.ist_rechnung:
             pdf = fetch_pdf_text(uid)
-            if pdf:
+            if pdf and not has_injection_text(pdf):
                 r = extract_invoice(pdf)
                 quelle = "PDF"
         if r.ist_rechnung:
@@ -223,23 +229,30 @@ def termine(days: int = 14) -> str:
             if r[3] not in ("werbung", "spam")][:50]
     if not rows:
         return "Keine passenden Mails in diesem Zeitraum."
-    gesehen, treffer = set(), []
+    gesehen, treffer, verdaechtig = set(), [], []
     for i, (uid, address, subject, _, _) in enumerate(rows, 1):
         print(f"Prüfe Mail {i} von {len(rows)} ...", end="\r", flush=True)
-        for t in extract_events(fetch_text(uid)):
+        text = fetch_text(uid)
+        if has_injection_text(text):
+            verdaechtig.append(address)
+            continue
+        for t in extract_events(text):
             schluessel = (t.beginn, t.titel.casefold())
             if schluessel not in gesehen:
                 gesehen.add(schluessel)
                 treffer.append((t, address))
     print(" " * 40, end="\r")
+    for address in verdaechtig:
+        print(f"{address[:28]:28} | verdächtig (Befehl im Text), übersprungen")
+    hinweis = f", {len(verdaechtig)} verdächtig übersprungen" if verdaechtig else ""
     treffer.sort(key=lambda x: x[0].beginn)
     if not treffer:
-        return f"{len(rows)} Mails geprüft, keine künftigen Termine gefunden."
+        return f"{len(rows)} Mails geprüft, keine künftigen Termine gefunden{hinweis}."
     print("Angaben aus den Mails, bitte vor dem Eintragen prüfen.")
     for t, address in treffer:
         print(f"{t.beginn.replace('T', ' ')} | {t.titel} | {t.ort or '-'} | {address[:25]}")
     pfad = write_ics([t for t, _ in treffer])
-    return f"{len(rows)} Mails geprüft, {len(treffer)} Termine. Kalenderdatei: {pfad}"
+    return f"{len(rows)} Mails geprüft, {len(treffer)} Termine{hinweis}. Kalenderdatei: {pfad}"
 
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
