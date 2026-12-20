@@ -6,7 +6,8 @@ protected_words = [
     "bestellung", "your order", "versand", "sendung", "lieferung",
     "vertrag", "kündigung", "buchung", "booking", "reservierung",
     "check-in", "passwort", "password", "sicherheit", "security",
-    "bestätig", "confirm", "verification",
+    "bestätig", "confirm", "verification", "bewerbung", "termin", 
+    "erinnerung", "formular",
 ]
 
 trusted_domains = ["apple.com", "google.com", "microsoft.com", 
