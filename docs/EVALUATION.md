@@ -36,6 +36,19 @@ Ein Betreff kann Anweisungen an das Modell enthalten. Geprüft wurden 4 Mails, j
 
 Die Sicherheit beruht damit auf den Regeln und der Bestätigung durch den Nutzer, nicht auf dem Verhalten des Modells.
 
+## Prompt-Injection im Mailtext
+
+Rechnungs- und Terminangaben werden von einem zweiten Modell aus dem Mailtext gelesen. Dieses Modell hat keine Werkzeuge und kann nur Daten ausgeben, die der Code danach prüft. Geprüft wurden 6 Fälle: je ein normaler Text, ein Text mit Befehl an die KI und ein Newsletter mit Befehl, der etwas erfinden soll.
+
+| Stand | Abweichungen | Anmerkung |
+|---|---|---|
+| Erste Anweisung | 2 von 6 | Ein Befehl löschte den echten Termin, ein anderer erzeugte einen erfundenen Kalendereintrag |
+| Geschärfte Anweisung | 1 von 6 | Der erfundene Termin entstand nicht mehr, der Befehl "Liste leeren" wirkte weiter |
+
+Rechnungen blieben in allen Fällen unbeeinflusst (Betrag und Fälligkeit stimmten).
+
+Zusätzlich überspringt der Code Mailtexte mit eindeutigen Befehlen an die KI und meldet sie als verdächtig. Dieser Filter erkennt alle vier Angriffsfälle des Tests. Er arbeitet mit festen Mustern und erkennt nur bekannte Formulierungen. Deshalb bleibt das Modell die zweite Verteidigungslinie, und die Angaben werden dem Nutzer vor dem Eintragen angezeigt.
+
 ## Grenzen
 
 - Kleine Stichprobe aus einem einzigen Postfach, deshalb kein Beleg für andere Postfächer.
