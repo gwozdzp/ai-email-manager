@@ -8,6 +8,7 @@ from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
 from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender
 from email_manager.mail.trash import move_to_trash
+from email_manager.mail.protocol import summary
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
@@ -139,13 +140,32 @@ def hole_zurueck(absender: str = "", betreff: str = "", days: int = 0) -> str:
             keep_sender(parseaddr(expected[uid][0])[1].lower())
     return f"Zurückgeholt: {len(restored)}"
 
+def protokoll(days: int = 7) -> str:
+    """Zeigt, wie viele Mails in den letzten Tagen in den Papierkorb verschoben
+    oder zurückgeholt wurden. Verändert nichts. Nennt keine einzelnen Mails.
+
+    Args:
+        days: Anzahl Tage, 1 bis 365.
+    """
+    days = int(days)
+    if not 1 <= days <= 365:
+        return "Bitte 1 bis 365 Tage angeben."
+    data = summary(days)
+    if not data:
+        return "Keine Aktionen in diesem Zeitraum."
+    for day, (moved, restored) in data.items():
+        print(f"{day}: {moved} verschoben, {restored} zurückgeholt")
+    return f"{sum(m for m, _ in data.values())} verschoben, " \
+           f"{sum(r for _, r in data.values())} zurückgeholt."
+
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
          "haeufigste_absender": haeufigste_absender, 
          "suche_mails": suche_mails,
          "suche_papierkorb": suche_papierkorb,
-         "hole_zurueck": hole_zurueck}
+         "hole_zurueck": hole_zurueck,
+         "protokoll": protokoll}
 
 def handle(text: str) -> None:
     response = ollama.chat(
