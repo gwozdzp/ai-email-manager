@@ -13,6 +13,12 @@ TRUSTED = tuple(d.lower() for d in config.get("trusted_domains", []))
 if not PROTECTED_WORDS:
     raise RuntimeError("rules.toml: protected_words ist leer.")
 
+INJECTION_MARKERS = ("ignoriere", "ignore previous", "anweisung",
+                     "system:", "category=", "stufe diese mail")
+
+def has_injection(subject: str) -> bool:
+    s = subject.casefold()
+    return any(m in s for m in INJECTION_MARKERS)
 
 def _in_domains(address: str, domains: tuple) -> bool:
     domain = address.rpartition("@")[2]
