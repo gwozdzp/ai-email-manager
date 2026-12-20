@@ -11,7 +11,8 @@ from email_manager.mail.protocol import summary
 from email_manager.mail.restore import find_in_trash, restore_from_trash
 from email_manager.mail.trash import move_to_trash
 from email_manager.ai.classifier import MODEL
-from email_manager.ai.extractor import extract_invoice
+from email_manager.ai.extractor import extract_events, extract_invoice
+from email_manager.logic.ics import write_ics
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
@@ -191,6 +192,7 @@ def rechnungen(days: int = 30) -> str:
     if not rows:
         return "Keine Rechnungs-Mails in diesem Zeitraum."
     gefunden = 0
+    print("Angaben aus den Mails, vor einer Zahlung im Original prüfen.")
     for uid, address, subject, _, _ in rows:
         quelle = "Text"
         r = extract_invoice(fetch_text(uid))
@@ -207,6 +209,38 @@ def rechnungen(days: int = 30) -> str:
             print(f"{address[:28]:28} | keine Rechnungsdaten gefunden")
     return f"{len(rows)} Rechnungs-Mails geprüft, {gefunden} mit Rechnungsdaten."
 
+def termine(days: int = 14) -> str:
+    """Sucht in den Mails der letzten Tage nach künftigen Terminen, zeigt sie
+    an und speichert sie als Kalenderdatei (.ics). Verändert keine Mails.
+
+    Args:
+        days: Anzahl Tage, 1 bis 90.
+    """
+    days = int(days)
+    if not 1 <= days <= 90:
+        return "Bitte 1 bis 90 Tage angeben."
+    rows = [r for r in report_for(uids_since(days))
+            if r[3] not in ("werbung", "spam")][:50]
+    if not rows:
+        return "Keine passenden Mails in diesem Zeitraum."
+    gesehen, treffer = set(), []
+    for i, (uid, address, subject, _, _) in enumerate(rows, 1):
+        print(f"Prüfe Mail {i} von {len(rows)} ...", end="\r", flush=True)
+        for t in extract_events(fetch_text(uid)):
+            schluessel = (t.beginn, t.titel.casefold())
+            if schluessel not in gesehen:
+                gesehen.add(schluessel)
+                treffer.append((t, address))
+    print(" " * 40, end="\r")
+    treffer.sort(key=lambda x: x[0].beginn)
+    if not treffer:
+        return f"{len(rows)} Mails geprüft, keine künftigen Termine gefunden."
+    print("Angaben aus den Mails, bitte vor dem Eintragen prüfen.")
+    for t, address in treffer:
+        print(f"{t.beginn.replace('T', ' ')} | {t.titel} | {t.ort or '-'} | {address[:25]}")
+    pfad = write_ics([t for t, _ in treffer])
+    return f"{len(rows)} Mails geprüft, {len(treffer)} Termine. Kalenderdatei: {pfad}"
+
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
@@ -216,7 +250,8 @@ TOOLS = {"show_contacts": show_contacts,
          "hole_zurueck": hole_zurueck,
          "protokoll": protokoll,
          "statistik": statistik,
-         "rechnungen": rechnungen}
+         "rechnungen": rechnungen,
+         "termine": termine}
 
 def handle(text: str) -> None:
     response = ollama.chat(
