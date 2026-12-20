@@ -1,7 +1,12 @@
 import tomllib
+import warnings
 from pathlib import Path
 
-CONFIG = Path(__file__).parent.parent.parent / "rules.toml"
+ROOT = Path(__file__).parent.parent.parent
+CONFIG = ROOT / "rules.toml"
+if not CONFIG.exists():
+    warnings.warn("rules.toml fehlt, verwende rules.example.toml")
+    CONFIG = ROOT / "rules.example.toml"
 
 with CONFIG.open("rb") as file:
     config = tomllib.load(file)
