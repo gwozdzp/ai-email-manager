@@ -1,62 +1,37 @@
 # AI Email Manager
 
-Ein lokaler KI-Agent in Python, der ein privates E-Mail-Postfach (T-Online, per IMAP) durchsieht, jede Mail einordnet und Werbung, Spam und unnötige Benachrichtigungen in den **Papierkorb** verschiebt. Nichts wird endgültig gelöscht.
+Ein persönlicher, lokal laufender KI-Assistent, der ein privates IMAP-Postfach analysiert, aufräumt und Fragen zum Postfach beantwortet. Das Projekt ist ein Lernprojekt und wird Schritt für Schritt ausgebaut.
 
-Das Projekt ist ein Lernprojekt: der erste eigene KI-Agent, Schritt für Schritt gebaut.
+## Grundsätze
 
-## Sicherheitsprinzipien
+Sicherheit und Datenschutz haben Vorrang vor Komfort.
 
-- **Keine Zugangsdaten im Quellcode.** Das App-Passwort liegt im Schlüsselbund des Betriebssystems (`keyring`).
-- **Alles lokal.** Die Einordnung läuft mit einem lokalen Modell über [Ollama](https://ollama.com). Mailinhalte und Zugangsdaten gehen an keinen externen KI-Dienst.
-- **Nur Papierkorb.** Mails werden verschoben, nie unwiderruflich gelöscht.
-- **Keine Aktion ohne Zustimmung.** Verschoben wird erst nach ausdrücklicher Bestätigung (`JA`).
-- **Im Zweifel behalten.** Unklare Fälle bleiben im Postfach.
-- **Mailtexte sind nie Anweisungen.** Absender und Betreff werden nur als Daten bewertet.
-- **Protokoll.** Jede Verschiebung wird in `data/actions.log` festgehalten.
+- Keine Passwörter oder Zugangsdaten im Quellcode oder im Repository. Sie liegen im Schlüsselbund des Betriebssystems.
+- Die KI läuft lokal. Mail-Inhalte und Zugangsdaten verlassen den Rechner nicht.
+- Nichts wird ohne ausdrückliche Zustimmung verändert. Mails werden nur in den Papierkorb verschoben, nie endgültig gelöscht.
+- Im Zweifel bleibt eine Mail erhalten. Kontakte, auf die schon einmal geantwortet wurde, und vom Nutzer behaltene Absender sind immer geschützt.
+- Mail-Inhalte gelten als nicht vertrauenswürdig und werden nie als Anweisung behandelt.
+- Jede Änderung wird protokolliert und lässt sich rückgängig machen, solange die Mail im Papierkorb liegt.
 
-## So funktioniert es
+## Funktionsweise (Überblick)
 
-```
-IMAP-Postfach ──> sync ──> SQLite (nur Kopfzeilen)
-                              │
-                       analyze (lokale KI)  ──> Kategorie + Begründung
-                              │
-                       decide (feste Regeln) ──> behalten / prüfen / vorschlagen
-                              │
-                  Freigabe durch den Nutzer (JA)
-                              │
-                  trash: Absender und Betreff prüfen, dann in den Papierkorb
-```
+1. **Laden**: Die Kopfzeilen der Mails (Absender, Betreff, Datum) werden in eine lokale Datenbank übernommen.
+2. **Einordnen**: Ein lokales Sprachmodell (über Ollama) ordnet jede Mail einer Kategorie zu.
+3. **Entscheiden**: Feste, nachvollziehbare Regeln bestimmen, ob eine Mail behalten, geprüft oder zum Verschieben vorgeschlagen wird. Das Modell allein entscheidet nie.
+4. **Freigeben**: Verschoben wird nur nach einer ausdrücklichen Bestätigung durch den Nutzer.
 
-Die KI schlägt nur eine **Kategorie** vor. Die Entscheidung, ob eine Mail verschoben werden darf, trifft fester, testbarer Code (`decision.py`):
-
-1. Adressen, an die man selbst geschrieben hat, und per `n` behaltene Absender bleiben immer.
-2. Nur die Kategorien Werbung, Benachrichtigung und Spam kommen überhaupt in Frage.
-3. Steht ein Schutzwort im Betreff (zum Beispiel "rechnung", "sendung", "buchung"), wird die Mail nur zur Prüfung markiert.
-4. Werbung und Spam werden vorgeschlagen, Benachrichtigungen nur von bekannten unerwünschten Absendern.
-
-Aktuell werden nur Absender und Betreff analysiert, keine Mailtexte und Anhänge.
-
-## Funktionen
-
-- Menü als einziger Einstieg (`python -m email_manager.cli.menu`)
-- Voller Lauf: Mails laden, analysieren, Vorschläge freigeben, in den Papierkorb verschieben
-- Probelauf für ein Zeitfenster (1 Woche, 2 Wochen, 2 Tage), verschiebt nichts und schreibt ein Protokoll
-- Wöchentlicher Probelauf per Zeitplaner (macOS `launchd`)
-- Anzeige der geschützten Kontakte und behaltenen Absender
-- Textassistent: Aufträge in normaler Sprache ("analysiere die Mails dieser Woche", "lösche nur die Vorschläge von …") über Tool Calling mit dem lokalen Modell. Das Modell kennt nur die Werkzeuge anzeigen, analysieren und "vorschlagen verschieben". Die Bestätigung `JA` liegt im Code, nicht im Modell.
+Dazu gibt es einen Textassistenten, der Aufträge in normaler Sprache entgegennimmt und dafür eine begrenzte Auswahl geprüfter Werkzeuge nutzt. Der Assistent führt nur Aktionen aus, die im Code ausdrücklich vorgesehen sind. Bestätigungen werden im Code abgefragt, nicht vom Modell.
 
 ## Voraussetzungen
 
-- Python 3.11 oder neuer
-- Ein T-Online-Konto mit eigenem **Passwort für E-Mail-Programme**
-- [Ollama](https://ollama.com) mit dem Modell `qwen3.5:9b`
-- macOS (Schlüsselbund und `launchd`); die Kernlogik läuft auch unter Windows und Linux, dort werden Schlüsselbund und Zeitplaner anders eingerichtet
+- Python 3
+- [Ollama](https://ollama.com) mit einem lokalen Sprachmodell
+- Ein IMAP-Postfach mit einem eigenen App-Passwort
 
 ## Einrichtung
 
 ```bash
-git clone https://github.com/<dein-name>/ai-email-manager.git
+git clone <repository-url>
 cd ai-email-manager
 python3 -m venv .venv
 source .venv/bin/activate
@@ -64,18 +39,13 @@ pip install -r requirements.txt
 cp rules.example.toml rules.toml
 ```
 
-Lokales Modell:
+Zugangsdaten im Schlüsselbund ablegen (nicht in Dateien):
 
-```bash
-brew install ollama
-brew services start ollama
-ollama pull qwen3.5:9b
-```
-
-Zugangsdaten im Schlüsselbund ablegen (das Passwort wird verdeckt abgefragt und landet nicht in der Shell-Historie):
-
-```bash
-python -c "import keyring, getpass; a = input('Adresse: '); keyring.set_password('ai-email-manager', 'address', a); keyring.set_password('ai-email-manager', a, getpass.getpass('Passwort für E-Mail-Programme: '))"
+```python
+import keyring, getpass
+adresse = input("Mail-Adresse: ")
+keyring.set_password("ai-email-manager", "address", adresse)
+keyring.set_password("ai-email-manager", adresse, getpass.getpass("Passwort: "))
 ```
 
 ## Benutzung
@@ -84,28 +54,11 @@ python -c "import keyring, getpass; a = input('Adresse: '); keyring.set_password
 python -m email_manager.cli.menu
 ```
 
-| Taste | Aktion |
-|-------|--------|
-| 1 | Kontakte und behaltene Absender anzeigen |
-| 2 | Neue Mails laden, analysieren, Vorschläge freigeben und verschieben |
-| 3 | Probelauf für ein Zeitfenster (verschiebt nichts) |
-| 4 | Aufträge per Text eingeben |
-| q | Beenden |
-
-Bei der Freigabe gilt pro Absender: `j` = vormerken, `m` = mehr Beispiele, `n` = diesen Absender dauerhaft behalten, `q` = Ende.
-
-Probelauf ohne Menü, zum Beispiel für den Zeitplaner (die Zahl wählt das Zeitfenster):
-
-```bash
-python -m email_manager.cli.probelauf 1
-```
+Das Menü ist der zentrale Einstieg. Die verfügbaren Funktionen zeigt es selbst an.
 
 ## Konfiguration
 
-`rules.example.toml` im Projektordner:
-
-- `unwanted_senders`: Domains, die du loswerden willst
-- `protected_words`: Wörter im Betreff, die eine Mail immer schützen
+Persönliche Regeln stehen in `rules.toml`. Die Datei ist lokal und nicht im Repository. `rules.example.toml` dient als Vorlage.
 
 ## Tests
 
@@ -117,34 +70,16 @@ pytest
 
 ```
 email_manager/
-  mail/        IMAP-Zugriff
-    client.py    Verbindung, Schlüsselbund, Kontakte
-    sync.py      neue Mails laden, Datenbank abgleichen
-    trash.py     Verschieben mit Prüfung und Protokoll
-  ai/          lokale KI
-    classifier.py  Einordnung (Pydantic-Schema)
-    assistant.py   Textassistent mit Tool Calling
-  logic/       feste Regeln ohne KI
-    rules.py       Laden von rules.toml
-    decision.py    behalten / prüfen / vorschlagen
-  cli/         Bedienung im Terminal
-    menu.py, run.py, analyze.py, review.py, apply.py,
-    probelauf.py, contacts.py
-    label.py       Prüfmenge bewerten
-    evaluate.py    KI und Regeln an der Prüfmenge messen
-  storage.py   SQLite-Datenbank
+  mail/    Zugriff auf das Postfach
+  ai/      Klassifikation und Textassistent
+  logic/   Regeln und Entscheidungslogik
+  cli/     Kommandozeilen-Einstiege
+  storage.py   lokale Datenbank
 tests/
-data/          lokal, nicht im Repository
 ```
 
-## Stand und Ausblick
+Lokale Daten (Datenbank, Protokolle) liegen im Ordner `data/` und sind nicht Teil des Repositories.
 
-Der volle Lauf ist durchgespielt, der Probelauf läuft wöchentlich. Als Nächstes:
+## Status
 
-- Mehrere Wochen Probelauf auswerten, danach optional das automatische Verschieben von Werbung und Spam einschalten
-- Zusätzliche Prüfung auf Risikowörter wie "ticket" oder "konto"
-- Betrieb auf einem zweiten Rechner mit GPU
-
-## Hinweis
-
-Persönliches Lernprojekt, keine fertige Software. Die Nutzung geschieht auf eigene Verantwortung. Prüfe vor jedem Einsatz, was verschoben würde.
+In Entwicklung. Der Funktionsumfang wächst schrittweise, der Stand der Arbeit steht in der Git-Historie.
