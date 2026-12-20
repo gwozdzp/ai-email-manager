@@ -49,12 +49,13 @@ def extract_invoice(text: str) -> Rechnung:
         ],
         format=Rechnung.model_json_schema(),
         think=False,
-        options={"temperature": 0},
+        options={"temperature": 0, "num_predict": 500},
     )
     try:
         return _check(Rechnung.model_validate_json(response.message.content))
     except ValidationError:
         return Rechnung(ist_rechnung=False)
+
 
 class Termin(BaseModel):
     titel: Optional[str] = None

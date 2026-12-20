@@ -55,6 +55,7 @@ Zusätzlich überspringt der Code Mailtexte mit eindeutigen Befehlen an die KI u
 - Es werden nur Absender und Betreff bewertet, keine Mailtexte oder Anhänge.
 - Die Injection-Prüfung ist klein und prüft nur einfache Muster.
 - Die Regeln wurden auf diesem Gold-Set abgestimmt, eine Überanpassung ist nicht ausgeschlossen.
+- Bei kurzen, einfachen Rechnungstexten bleiben Währung und Rechnungsnummer teils leer. Ein Versuch, das über die Anweisung zu verbessern, verschlechterte die Erkennung insgesamt und wurde zurückgenommen.
 
 ## Nachvollziehen
 
