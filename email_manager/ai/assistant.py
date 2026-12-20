@@ -3,13 +3,15 @@ import ollama
 from email.utils import parseaddr
 from collections import Counter
 
-from email_manager.mail.restore import find_in_trash, restore_from_trash
-from email_manager.ai.classifier import MODEL
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
 from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender, report_for, uids_since
-from email_manager.mail.trash import move_to_trash
+from email_manager.mail.body import fetch_text
 from email_manager.mail.protocol import summary
+from email_manager.mail.restore import find_in_trash, restore_from_trash
+from email_manager.mail.trash import move_to_trash
+from email_manager.ai.classifier import MODEL
+from email_manager.ai.extractor import extract_invoice
 
 SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
@@ -175,6 +177,28 @@ def statistik(days: int = 7) -> str:
         print(f"{category:15} {n}")
     return f"{len(rows)} Mails in {days} Tagen (nur Mails, die noch im Posteingang liegen)."
 
+def rechnungen(days: int = 30) -> str:
+    """Liest die Rechnungs-Mails der letzten Tage und zeigt Betrag und
+    Fälligkeit an. Verändert nichts.
+
+    Args:
+        days: Anzahl Tage, 1 bis 365.
+    """
+    days = int(days)
+    if not 1 <= days <= 365:
+        return "Bitte 1 bis 365 Tage angeben."
+    rows = [r for r in report_for(uids_since(days)) if r[3] == "rechnung"]
+    if not rows:
+        return "Keine Rechnungs-Mails in diesem Zeitraum."
+    gefunden = 0
+    for uid, address, subject, _, _ in rows:
+        r = extract_invoice(fetch_text(uid))
+        if r.ist_rechnung:
+            gefunden += 1
+            print(f"{address[:28]:28} | {r.betrag} {r.waehrung or ''} | "
+                  f"fällig {r.faellig_am or '-'} | {r.rechnungsnummer or '-'}")
+    return f"{len(rows)} Rechnungs-Mails geprüft, {gefunden} mit Rechnungsdaten."
+
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
@@ -183,7 +207,8 @@ TOOLS = {"show_contacts": show_contacts,
          "suche_papierkorb": suche_papierkorb,
          "hole_zurueck": hole_zurueck,
          "protokoll": protokoll,
-         "statistik": statistik}
+         "statistik": statistik,
+         "rechnungen": rechnungen}
 
 def handle(text: str) -> None:
     response = ollama.chat(
