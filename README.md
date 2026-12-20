@@ -1,5 +1,7 @@
 # AI Email Manager
 
+![Tests](https://github.com/gwozdzp/ai-email-manager/actions/workflows/tests.yml/badge.svg)
+
 Ein persönlicher, lokal laufender KI-Assistent, der ein privates IMAP-Postfach analysiert, aufräumt und Fragen zum Postfach beantwortet. Das Projekt ist ein Lernprojekt und wird Schritt für Schritt ausgebaut.
 
 ## Grundsätze
