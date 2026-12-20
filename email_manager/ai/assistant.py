@@ -1,12 +1,13 @@
 import ollama
 
 from email.utils import parseaddr
+from collections import Counter
 
 from email_manager.mail.restore import find_in_trash, restore_from_trash
 from email_manager.ai.classifier import MODEL
 from email_manager.cli.contacts import show_contacts as _show_contacts
 from email_manager.cli.probelauf import probelauf as _probelauf
-from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender
+from email_manager.storage import approve, approved_open, kept_senders, mark_moved, top_senders, search_mails, keep_sender, report_for, uids_since
 from email_manager.mail.trash import move_to_trash
 from email_manager.mail.protocol import summary
 
@@ -158,6 +159,22 @@ def protokoll(days: int = 7) -> str:
     return f"{sum(m for m, _ in data.values())} verschoben, " \
            f"{sum(r for _, r in data.values())} zurückgeholt."
 
+def statistik(days: int = 7) -> str:
+    """Zählt die Mails der letzten Tage pro Kategorie. Verändert nichts.
+
+    Args:
+        days: Anzahl Tage, 1 bis 365.
+    """
+    days = int(days)
+    if not 1 <= days <= 365:
+        return "Bitte 1 bis 365 Tage angeben."
+    rows = report_for(uids_since(days))
+    if not rows:
+        return "Keine Mails in diesem Zeitraum."
+    for category, n in Counter(r[3] for r in rows).most_common():
+        print(f"{category:15} {n}")
+    return f"{len(rows)} Mails in {days} Tagen (nur Mails, die noch im Posteingang liegen)."
+
 TOOLS = {"show_contacts": show_contacts, 
          "probelauf": probelauf,
          "verschiebe_vorschlaege": verschiebe_vorschlaege,
@@ -165,7 +182,8 @@ TOOLS = {"show_contacts": show_contacts,
          "suche_mails": suche_mails,
          "suche_papierkorb": suche_papierkorb,
          "hole_zurueck": hole_zurueck,
-         "protokoll": protokoll}
+         "protokoll": protokoll,
+         "statistik": statistik}
 
 def handle(text: str) -> None:
     response = ollama.chat(
