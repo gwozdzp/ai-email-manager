@@ -68,6 +68,8 @@ Persönliche Regeln stehen in `rules.toml`. Die Datei ist lokal und nicht im Rep
 pytest
 ```
 
+Ergebnisse der Auswertung: [docs/EVALUATION.md](docs/EVALUATION.md)
+
 ## Projektstruktur
 
 ```
