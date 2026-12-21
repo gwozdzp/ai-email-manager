@@ -20,8 +20,10 @@ SYSTEM = ("Du bist die Steuerung eines E-Mail-Assistenten. Wähle für die "
           "Eingabe des Nutzers das passende Werkzeug. 'Diese Woche' heißt "
           "7 Tage. Verschieben nur, wenn der Nutzer es ausdrücklich verlangt. "
           "Wähle nur ein Werkzeug, das genau zur Aufgabe passt. Ein Probelauf "
-          "ist keine Statistik. Passt keines, antworte kurz auf Deutsch, "
-          "dass du das nicht kannst.")
+          "ist keine Statistik. Mails schreiben, beantworten, weiterleiten "
+          "oder endgültig löschen kannst du nicht. Dafür rufst du kein "
+          "Werkzeug auf, sondern antwortest kurz auf Deutsch, dass du das "
+          "nicht kannst.")
 
 STATE = {"rows": []} 
 
@@ -32,7 +34,11 @@ def show_contacts() -> str:
 
 
 def probelauf(days: int) -> str:
-    """Prüft die Mails der letzten Tage im Probelauf, ohne etwas zu verschieben.
+    """Analysiert und bewertet die Mails der letzten Tage im Probelauf.
+
+    Jede Mail bekommt eine Kategorie und eine Entscheidung (behalten, prüfen
+    oder vorschlagen). Verschiebt nichts. Für Aufträge wie "analysiere die
+    Mails", "prüfe die Mails" oder "was würde aufgeräumt werden".
 
     Args:
         days: Anzahl der Tage, die geprüft werden sollen.
@@ -181,11 +187,15 @@ def statistik(days: int = 7) -> str:
     return f"{len(rows)} Mails in {days} Tagen (nur Mails, die noch im Posteingang liegen)."
 
 def rechnungen(days: int = 30) -> str:
-    """Liest die Rechnungs-Mails der letzten Tage und zeigt Betrag und
-    Fälligkeit an. Verändert nichts.
+    """Liest Rechnungsdaten (Betrag, Fälligkeit, Rechnungsnummer) aus dem Text
+    und den PDF-Anhängen von Rechnungs-Mails.
+
+    Für Fragen wie "was muss ich bezahlen", "wie hoch war die Rechnung" oder
+    "wann ist sie fällig". Nicht zum Suchen von Mails nach Betreff oder
+    Absender und nicht zum Weiterleiten oder Beantworten von Mails.
 
     Args:
-        days: Anzahl Tage, 1 bis 365.
+        days: Anzahl der Tage, 1 bis 365.
     """
     days = int(days)
     if not 1 <= days <= 365:
