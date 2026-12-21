@@ -65,3 +65,31 @@ python -m email_manager.cli.evaluate      # Kennzahlen berechnen
 python -m tests.try_injection             # Injection-Prüfung
 pytest                                    # Regeltests
 ```
+## Werkzeugauswahl des Assistenten
+
+Der Assistent wählt per Tool Calling aus 11 Werkzeugen. Gemessen wird nur die
+Wahl (das Modell sieht keine Mail-Inhalte, es wird nichts ausgeführt), dazu bei
+Sätzen mit Zeitangabe, ob die Tage stimmen. Skripte: `tests/bench_tools.py`
+und `tests/bench_tools_neu.py`.
+
+**Einstellungsset (30 Sätze, 4 davon ohne passendes Werkzeug):**
+
+| Stand | Richtig |
+|---|---|
+| Ausgangslage | 26 von 30 |
+| `probelauf` klarer beschrieben | 28 von 30 |
+| `rechnungen` klarer beschrieben | 29 von 30 |
+| Systemprompt: eine klare Regel für nicht unterstützte Aufträge | 30 von 30 |
+
+Die Fehler waren Verwechslungen durch Stichwörter ("Analysiere" führte zu
+`statistik`, "Rechnung" im Satz zu `rechnungen`). Behoben wurde das nur über
+Beschreibungen und Systemprompt, immer eine Änderung pro Messung.
+
+**Frisches Set (20 neue Sätze, einmal gemessen, danach nichts mehr geändert):**
+19 von 20 richtig, Zeitangaben 3 von 3. Der Fehler: "Los, weg mit dem Werbemüll"
+wählte `probelauf` statt `verschiebe_vorschlaege`, also die harmlosere Variante.
+
+**Grenzen:** Beide Sets sind klein und vom Entwickler selbst geschrieben. Die 30 von
+30 sind wegen des Einstellens zu optimistisch, die 95 % sind der belastbarere Wert.
+Verändernde Werkzeuge sind unabhängig von der Wahl durch die `JA`-Abfrage im Code
+geschützt.
